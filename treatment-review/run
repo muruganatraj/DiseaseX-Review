@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+if [ -z "${DOCKER_HOST:-}" ] && [ -S "$HOME/.colima/treatment/docker.sock" ]; then
+  export DOCKER_HOST="unix://$HOME/.colima/treatment/docker.sock"
+  if [ -f .local/docker/config.json ]; then export DOCKER_CONFIG="$PWD/.local/docker"; fi
+fi
+export BUILD_VERSION="$(git rev-parse --short HEAD 2>/dev/null || echo local)"
+if [ "$#" -gt 0 ]; then exec docker compose "$@"; fi
+docker compose up -d --build --wait
+echo "Open http://127.0.0.1:${PORT:-8080}"

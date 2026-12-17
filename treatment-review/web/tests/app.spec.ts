@@ -1,0 +1,150 @@
+import { test, expect, Page } from '@playwright/test'
+async function enter(p: Page, role = 'Drug A team') {
+  await p.goto('/')
+  await p.getByText(role, { exact: true }).click()
+  await expect(p.locator('main h1').first()).toContainText('overview')
+}
+const nav = (p: Page, item: string) => p.locator('nav button').filter({ hasText: item }).click()
+
+test('All seven families and both model objectives render with patient-specific parameters', async ({
+  page: p,
+}) => {
+  const errors: string[] = []
+  p.on('pageerror', (e) => errors.push(e.message))
+  await enter(p)
+  await nav(p, 'Model explorer')
+  for (const objective of ['Five-day alert', 'Any Drug A record']) {
+    await p.getByRole('button', { name: objective, exact: true }).click()
+    const select = p.getByLabel('Model version')
+    await expect(select.locator('option').first()).toBeAttached()
+    const choices = await select.locator('option').allTextContents()
+    const names = new Set(choices.map((c) => c.split(' · ')[0]))
+    expect(names.size).toBe(7)
+    for (const name of names) {
+      await select.selectOption({ label: choices.find((x) => x.startsWith(name + ' · '))! })
+      if (name === 'Neural network') {
+        await expect(p.getByText('Selected unit')).toBeVisible()
+        await p.getByLabel('All connections').check()
+        await p.locator('g.node circle').first().click()
+        await expect(p.getByText('Outgoing weights')).toBeVisible()
+      } else if (name === 'Logistic regression') {
+        await expect(p.getByText('Final log-odds')).toBeVisible()
+        await p.getByLabel('Order by magnitude').selectOption('Coefficient')
+      } else {
+        await expect(p.locator('svg[aria-label="Tree structure"]')).toBeVisible()
+        if (name !== 'Decision tree') {
+          const tree = p.getByLabel('Tree of', { exact: false }).filter({ has: p.locator('option') })
+          const count = await tree.locator('option').count()
+          expect(count).toBeGreaterThan(1)
+          await tree.selectOption({ value: String(count - 1) })
+          await expect(p.getByText('Tree ' + count, { exact: true })).toBeVisible()
+        }
+        await p.getByLabel('Patient path only').check()
+        await expect(p.locator('.canvas .node').first()).toBeVisible()
+      }
+    }
+  }
+  expect(errors).toEqual([])
+})
+test('Replay, drift, patient explanation, scenario suppression and role boundaries', async ({
+  page: p,
+}) => {
+  await enter(p)
+  await nav(p, 'Review capacity')
+  await expect(p.getByText('Selected patients')).toBeVisible()
+  await nav(p, 'Monitoring')
+  await expect(p.getByText('Population drift')).toBeVisible()
+  await p.getByText('New intake', { exact: true }).click()
+  await expect(p.getByText('Service health')).toBeVisible()
+  await nav(p, 'Patients')
+  await p.getByPlaceholder('Patient ID').fill('802')
+  await p.getByText('#802', { exact: true }).click()
+  await expect(p.getByText('What influenced the score?')).toBeVisible()
+  const inputs = p.locator('.inputLabel')
+  await expect(inputs.filter({ hasText: 'Age' })).toContainText('years')
+  await expect(inputs.filter({ hasText: 'Recent symptoms' })).toContainText('weighted')
+  await p.getByText('6 risk weights', { exact: true }).click()
+  await expect(p.getByText('90-day half-life', { exact: true })).toBeVisible()
+  await p.getByRole('button', { name: 'Any Drug A record', exact: true }).click()
+  await expect(inputs.filter({ hasText: 'Recent symptoms' })).toContainText('in 5 days')
+  await expect(p.getByText('6 risk weights')).toHaveCount(0)
+  await p.getByRole('button', { name: 'Outcome', exact: true }).click()
+  await p.getByText('Reveal follow-up').click()
+  await expect(p.getByText('Drug A on days 0–5')).toBeVisible()
+  await p.keyboard.press('Escape')
+  await nav(p, 'Simulator')
+  await p.getByText('Score patient', { exact: true }).click()
+  await expect(p.getByText('What influenced the score?')).toBeVisible()
+  await expect(inputs.filter({ hasText: 'Age' })).toContainText('71 years')
+  await expect(inputs.filter({ hasText: 'Recent symptoms' })).toContainText('0.63 weighted days')
+  await p.getByLabel('Drug A order already known').check()
+  await p.getByText('Score patient', { exact: true }).click()
+  await expect(p.getByText('Screened out', { exact: true })).toBeVisible()
+  await p.getByRole('button', { name: 'Sign out' }).click()
+  await p.getByText('Physician', { exact: true }).click()
+  await expect(p.getByText('My case overview')).toBeVisible()
+  await expect(p.locator('nav')).not.toContainText('Model registry')
+  await nav(p, 'Patients')
+  await p.locator('.patientlink').first().click()
+  await expect(p.getByRole('button', { name: 'Outcome', exact: true })).toHaveCount(0)
+})
+test('Mobile layout', async ({ page: p }) => {
+  await p.setViewportSize({ width: 390, height: 844 })
+  await enter(p)
+  for (const item of ['Review queue', 'Model explorer', 'Training lab', 'Monitoring', 'Simulator']) {
+    await p.getByRole('button', { name: 'Menu', exact: true }).click()
+    await nav(p, item)
+    await expect(p.locator('main h1').first()).toBeVisible()
+    await expect(p.locator('.load')).toHaveCount(0)
+    expect(await p.evaluate(() => document.documentElement.scrollWidth), item).toBeLessThanOrEqual(390)
+  }
+})
+test('Assignment reaches physician and supports documented follow-up', async ({ page: p }) => {
+  test.skip(!process.env.WRITE_TESTS, 'Disposable database only')
+  await enter(p)
+  await nav(p, 'Review queue')
+  const first = p.locator('.patientlink').first()
+  const patient = await first.textContent()
+  await first.click()
+  await p.getByRole('button', { name: 'Review', exact: true }).click()
+  await p.getByRole('combobox', { name: 'Action', exact: true }).selectOption('Assign')
+  await p.getByLabel('Route to physician').selectOption('avery')
+  await p.locator('textarea').fill('Exercise routing check')
+  await p.getByText('Save review').click()
+  await expect(p.getByText('Dr. Avery · Exercise routing check').first()).toBeVisible()
+  await p.keyboard.press('Escape')
+  await p.getByRole('button', { name: 'Sign out' }).click()
+  await p.getByText('Physician', { exact: true }).click()
+  await nav(p, 'Review queue')
+  await p.getByPlaceholder('Patient ID').fill(patient!)
+  await p.getByText(patient!, { exact: true }).click()
+  await p.getByRole('button', { name: 'Review', exact: true }).click()
+  await p.getByRole('combobox', { name: 'Action', exact: true }).selectOption('Need information')
+  await p.locator('textarea').fill('Confirm onset with care team')
+  await p.getByText('Save review').click()
+  await expect(p.getByText('Confirm onset with care team', { exact: true }).first()).toBeVisible()
+})
+test('Worker trains seven candidates. View metrics then activate and restore', async ({ page: p }) => {
+  test.skip(!process.env.WRITE_TESTS, 'Disposable database only')
+  await enter(p)
+  await nav(p, 'Training lab')
+  const queued = p.waitForResponse((r) => r.url().endsWith('/api/v1/train') && r.status() === 202)
+  await p.getByText('Train 7 models').click()
+  const batch = 'Run ' + (await (await queued).json()).id
+  await expect(p.locator('.job').filter({ hasText: batch + ' ·' })).toContainText('Complete', {
+    timeout: 50000,
+  })
+  await p.getByLabel('Comparison').selectOption({ label: batch })
+  const candidate = p.locator('tbody tr').first()
+  await candidate.click()
+  await p.getByText('Calibration', { exact: true }).click()
+  await expect(p.locator('.plot svg').first()).toBeVisible()
+  await p.getByLabel('Reason for change').fill('Exercise deployment check')
+  await p.getByRole('button', { name: /Activate version/ }).click()
+  await expect(p.getByRole('dialog')).toHaveCount(0)
+  await p.getByLabel('Comparison').selectOption('all')
+  await p.locator('tbody tr').filter({ hasText: 'Previous' }).first().click()
+  await p.getByLabel('Reason for change').fill('Return to initial baseline')
+  await p.getByRole('button', { name: 'Roll back', exact: true }).click()
+  await expect(p.getByRole('dialog')).toHaveCount(0)
+})

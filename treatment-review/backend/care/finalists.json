@@ -1,0 +1,187 @@
+{
+  "Alert": [
+    [
+      "NN2",
+      "Short decay with risk ages",
+      [
+        "PATIENT_AGE",
+        "PATIENT_GENDER",
+        "NUM_CONDITIONS",
+        "LOCATION_TYPE",
+        "PHYSICIAN_TYPE",
+        "Risk 90 | DIABETES",
+        "Risk 90 | HEART_DISEASE",
+        "Risk 90 | HYPERTENSION",
+        "Risk 90 | IMMUNOCOMPROMISED",
+        "Risk 90 | MENTAL_HEALTH_DISORDERS",
+        "Risk 90 | OBESITY",
+        "SYM_DECAY_3D"
+      ]
+    ],
+    [
+      "GB3",
+      "Recent minus PATIENT_GENDER",
+      [
+        "PATIENT_AGE",
+        "NUM_CONDITIONS",
+        "LOCATION_TYPE",
+        "PHYSICIAN_TYPE",
+        "SYMPTOMS_5"
+      ]
+    ],
+    [
+      "LR3",
+      "Decay minus PATIENT_GENDER",
+      [
+        "PATIENT_AGE",
+        "NUM_CONDITIONS",
+        "LOCATION_TYPE",
+        "PHYSICIAN_TYPE",
+        "SYM_DECAY_3D"
+      ]
+    ],
+    [
+      "HB2",
+      "Recent minus PATIENT_GENDER",
+      [
+        "PATIENT_AGE",
+        "NUM_CONDITIONS",
+        "LOCATION_TYPE",
+        "PHYSICIAN_TYPE",
+        "SYMPTOMS_5"
+      ]
+    ],
+    [
+      "RF1",
+      "Short decay",
+      [
+        "PATIENT_AGE",
+        "PATIENT_GENDER",
+        "NUM_CONDITIONS",
+        "LOCATION_TYPE",
+        "PHYSICIAN_TYPE",
+        "SYM_DECAY_3D"
+      ]
+    ],
+    [
+      "ET1",
+      "Core and counts",
+      [
+        "PATIENT_AGE",
+        "PATIENT_GENDER",
+        "NUM_CONDITIONS",
+        "LOCATION_TYPE",
+        "PHYSICIAN_TYPE",
+        "CARE_DAYS_365",
+        "SYMPTOMS_5",
+        "MED_LEVELS_365"
+      ]
+    ],
+    [
+      "DT2",
+      "Short decay",
+      [
+        "PATIENT_AGE",
+        "PATIENT_GENDER",
+        "NUM_CONDITIONS",
+        "LOCATION_TYPE",
+        "PHYSICIAN_TYPE",
+        "SYM_DECAY_3D"
+      ]
+    ]
+  ],
+  "Any Drug A record": [
+    [
+      "GB2",
+      "Five-day count",
+      [
+        "PATIENT_AGE",
+        "PATIENT_GENDER",
+        "NUM_CONDITIONS",
+        "LOCATION_TYPE",
+        "PHYSICIAN_TYPE",
+        "SYMPTOMS_5"
+      ]
+    ],
+    [
+      "HB2",
+      "Recent minus PATIENT_GENDER",
+      [
+        "PATIENT_AGE",
+        "NUM_CONDITIONS",
+        "LOCATION_TYPE",
+        "PHYSICIAN_TYPE",
+        "SYMPTOMS_5"
+      ]
+    ],
+    [
+      "NN2",
+      "Risk 90 without gender",
+      [
+        "PATIENT_AGE",
+        "NUM_CONDITIONS",
+        "LOCATION_TYPE",
+        "PHYSICIAN_TYPE",
+        "Risk 90 | DIABETES",
+        "Risk 90 | HEART_DISEASE",
+        "Risk 90 | HYPERTENSION",
+        "Risk 90 | IMMUNOCOMPROMISED",
+        "Risk 90 | MENTAL_HEALTH_DISORDERS",
+        "Risk 90 | OBESITY"
+      ]
+    ],
+    [
+      "LR2",
+      "Risk 730",
+      [
+        "PATIENT_AGE",
+        "PATIENT_GENDER",
+        "NUM_CONDITIONS",
+        "LOCATION_TYPE",
+        "PHYSICIAN_TYPE",
+        "Risk 730 | DIABETES",
+        "Risk 730 | HEART_DISEASE",
+        "Risk 730 | HYPERTENSION",
+        "Risk 730 | IMMUNOCOMPROMISED",
+        "Risk 730 | MENTAL_HEALTH_DISORDERS",
+        "Risk 730 | OBESITY"
+      ]
+    ],
+    [
+      "RF2",
+      "Five-day count",
+      [
+        "PATIENT_AGE",
+        "PATIENT_GENDER",
+        "NUM_CONDITIONS",
+        "LOCATION_TYPE",
+        "PHYSICIAN_TYPE",
+        "SYMPTOMS_5"
+      ]
+    ],
+    [
+      "ET2",
+      "Core and counts",
+      [
+        "PATIENT_AGE",
+        "PATIENT_GENDER",
+        "NUM_CONDITIONS",
+        "LOCATION_TYPE",
+        "PHYSICIAN_TYPE",
+        "CARE_DAYS_365",
+        "SYMPTOMS_5",
+        "MED_LEVELS_365"
+      ]
+    ],
+    [
+      "DT3",
+      "Add setting",
+      [
+        "PATIENT_AGE",
+        "PATIENT_GENDER",
+        "NUM_CONDITIONS",
+        "LOCATION_TYPE"
+      ]
+    ]
+  ]
+}
