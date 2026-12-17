@@ -13,7 +13,7 @@
 
 ### 1. Start Docker
 
-Extract the entire ZIP. Open a terminal in `Disease_X_Submission`, the folder containing this README. Keep `LT_Interview_Exercise_Director.xlsx` here alongside the `treatment-review` folder. Docker mounts the workbook read-only.
+Open a terminal in `Disease_X_Submission`, the folder containing this README. Keep `LT_Interview_Exercise_Director.xlsx` here alongside the `treatment-review` folder. Docker mounts the workbook read-only.
 
 Use [Docker with Compose v2 or later](https://docs.docker.com/compose/install/). The containers include Python, Node.js and PostgreSQL. You can open the executed notebook without starting Docker.
 
