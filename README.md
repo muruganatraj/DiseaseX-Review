@@ -7,7 +7,39 @@
 | [Executed notebook](DiseaseX_Treatment_Prediction.ipynb) | Steps 1–3c covering cleaning, feature engineering, classification and evaluation |
 | [Patient table](model_table.csv) | 4,020 patients, 31 columns, one row per patient |
 | [Application and API](treatment-review/README.md) | Steps 4–5 with source, setup, API examples and automated tests |
-| [Architecture and team plan](treatment-review/docs/decisions.md) | Decisions, diagram, deployment runbook, release process and Steps 6–7 |
+| [Architecture diagrams](#architecture) | Current local application and proposed AWS deployment |
+| [Architecture and team plan](treatment-review/docs/decisions.md) | Design decisions, deployment runbook and release process for Steps 6–7 |
+| [Run Signal locally](#run-signal-locally) | Docker setup, demo accounts and walkthrough |
+
+## Architecture
+
+### Signal on Docker Compose
+
+Signal builds patient histories from the workbook and stores them in PostgreSQL. The review team uses the React interface to request scores through FastAPI. A separate worker trains models in the background.
+
+```mermaid
+flowchart LR
+  X[Read-only workbook] --> F[Validate and build snapshots]
+  F --> P[(PostgreSQL)]
+  B[Team or physician] --> N[Nginx and React]
+  N --> A[FastAPI]
+  A --> S[Shared features and scoring]
+  S --> R[(Verified pipeline bundles)]
+  A --> P
+  P --> W[Training worker]
+  W --> R
+  W --> P
+  P --> M[Monitoring and audit]
+  M --> A
+```
+
+### Proposed AWS deployment
+
+This sketch shows how a team could train and register models in Amazon SageMaker, test approved versions in staging, and monitor them in production. The local demo runs without an AWS account.
+
+![Hand-drawn AWS architecture showing model training and approval in development, separate staging and production endpoints, and monitoring of captured predictions](treatment-review/docs/images/aws-ml-deployment-flow.jpg)
+
+[Open the full-size AWS diagram](treatment-review/docs/images/aws-ml-deployment-flow.jpg?raw=true)
 
 ## Run Signal locally
 
