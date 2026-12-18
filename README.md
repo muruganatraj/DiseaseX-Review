@@ -7,7 +7,7 @@
 | [Executed notebook](DiseaseX_Treatment_Prediction.ipynb) | Steps 1–3c covering cleaning, feature engineering, classification and evaluation |
 | [Patient table](model_table.csv) | 4,020 patients, 31 columns, one row per patient |
 | [Application and API](treatment-review/README.md) | Steps 4–5 with source, setup, API examples and automated tests |
-| [Architecture diagrams](#architecture) | Current local application and proposed AWS deployment |
+| [Architecture](#architecture) | Local application, portable deployment plan and AWS example |
 | [Architecture and team plan](treatment-review/docs/decisions.md) | Design decisions, deployment runbook and release process for Steps 6–7 |
 | [Run Signal locally](#run-signal-locally) | Docker setup, demo accounts and walkthrough |
 
@@ -33,9 +33,22 @@ flowchart LR
   M --> A
 ```
 
-### Proposed AWS deployment
+### Portable deployment plan
 
-This sketch shows how a team could train and register models in Amazon SageMaker, test approved versions in staging, and monitor them in production. The local demo runs without an AWS account.
+**The diagram assumes AWS.** Signal runs locally with Docker Compose and needs no cloud account. For a pilot, we would use the organization's existing cloud provider to manage infrastructure. To limit vendor lock-in, we would keep feature preparation, scoring and review rules in versioned Python code and configure cloud integrations separately.
+
+| Capability | What stays portable | Example on AWS |
+|---|---|---|
+| Scoring and training | Run the existing FastAPI service and training worker as containers. Keep the `POST /api/v1/predict` contract stable. | Amazon ECS on AWS Fargate |
+| Experiments and model versions | Use [MLflow](https://mlflow.org/docs/latest/ml/model-registry/) to track experiments and register models. Record the data version, validation metrics and alert cutoff with each release. | [Managed MLflow on SageMaker AI](https://docs.aws.amazon.com/sagemaker/latest/dg/mlflow.html) |
+| Data and artifacts | Keep case history in PostgreSQL and verified model bundles in [object storage](https://mlflow.org/docs/latest/self-hosting/architecture/artifact-store/). Configure storage locations outside the model code. | Amazon RDS for PostgreSQL and Amazon S3 |
+| Training pipelines | Start with the worker. Add [Kubeflow Pipelines](https://www.kubeflow.org/docs/components/pipelines/overview/) when preparation, training and validation need independent retries or parallel runs. | Run Kubeflow Pipelines on Amazon EKS, a managed Kubernetes service |
+
+**Portability test.** Run the approved container image with the same model bundle and cutoff outside the original cloud. Replay fictional cases, compare scores within a defined tolerance, verify identical review flags and [test rollback](ci-cd-and-release-management.md#stop-and-recover). A full move would also require transferring data and registry history, updating storage paths and reconfiguring identity, networking and monitoring.
+
+#### Proposed AWS deployment
+
+The sketch shows an AWS-specific alternative. SageMaker Pipelines runs training, and separate endpoints serve staging and production. The team would use SageMaker Model Registry for release approvals here. In the portable plan above, MLflow would be the single registry for approved versions.
 
 ![Hand-drawn AWS architecture showing model training and approval in development, separate staging and production endpoints, and monitoring of captured predictions](treatment-review/docs/images/aws-ml-deployment-flow.jpg)
 
